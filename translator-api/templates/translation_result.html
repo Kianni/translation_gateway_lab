@@ -1,0 +1,129 @@
+{{if .error}}
+<div class="error">
+    <h3>Error</h3>
+    <p>{{.error}}</p>
+</div>
+{{else}}
+<div class="translation-result">
+    <div class="result-panel">
+        <h3>Translation</h3>
+        <div class="translation-output">
+            {{.response.Translation}}
+        </div>
+        <div class="result-meta">
+            <span class="badge badge-{{if eq .response.EngineUsed "llm"}}primary{{else}}secondary{{end}}">
+                Engine: {{.response.EngineUsed}}
+            </span>
+            <span class="badge">Trace ID: {{.response.TraceID}}</span>
+        </div>
+    </div>
+
+    <div class="trace-panel">
+        <h3>Pipeline Trace</h3>
+        <details open>
+            <summary>View Pipeline Steps</summary>
+            <div class="pipeline-stepper">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>Preprocess</h4>
+                        <div class="step-detail">
+                            <strong>Masked Text:</strong>
+                            <pre class="code-snippet">{{.trace.Preprocess.MaskedText}}</pre>
+                            <strong>Placeholders:</strong>
+                            <ul>
+                                {{range $token, $original := .trace.Preprocess.Placeholders}}
+                                <li><code>{{$token}}</code> → {{$original}}</li>
+                                {{end}}
+                            </ul>
+                            <strong>Numbers Found:</strong>
+                            <span>{{range $i, $num := .trace.Preprocess.Numbers}}{{if $i}}, {{end}}{{$num}}{{end}}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>Engine Call</h4>
+                        <div class="step-detail">
+                            <strong>Engine:</strong> <span class="badge">{{.trace.EngineCall.Engine}}</span>
+                            <strong>Duration:</strong> {{.trace.EngineCall.DurationMS}}ms
+                            {{if .trace.EngineCall.Prompt}}
+                            <details>
+                                <summary>Prompt Sent</summary>
+                                <pre class="code-snippet">{{.trace.EngineCall.Prompt}}</pre>
+                            </details>
+                            {{end}}
+                            <strong>Raw Output:</strong>
+                            <pre class="code-snippet">{{.trace.EngineCall.RawOutput}}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Postprocess</h4>
+                        <div class="step-detail">
+                            <strong>Restored Text:</strong>
+                            <pre class="code-snippet">{{.trace.Postprocess.RestoredText}}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>Validate</h4>
+                        <div class="step-detail">
+                            <div class="validation-checks">
+                                <span class="check {{if .trace.Validation.PlaceholdersOK}}pass{{else}}fail{{end}}">
+                                    Placeholders: {{if .trace.Validation.PlaceholdersOK}}✓{{else}}✗{{end}}
+                                </span>
+                                <span class="check {{if .trace.Validation.NumbersOK}}pass{{else}}fail{{end}}">
+                                    Numbers: {{if .trace.Validation.NumbersOK}}✓{{else}}✗{{end}}
+                                </span>
+                                <span class="check {{if .trace.Validation.GlossaryOK}}pass{{else}}fail{{end}}">
+                                    Glossary: {{if .trace.Validation.GlossaryOK}}✓{{else}}✗{{end}}
+                                </span>
+                            </div>
+                            {{if .trace.Validation.Warnings}}
+                            <div class="warnings">
+                                <strong>Warnings:</strong>
+                                <ul>
+                                    {{range .trace.Validation.Warnings}}
+                                    <li>{{.}}</li>
+                                    {{end}}
+                                </ul>
+                            </div>
+                            {{end}}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h4>Result</h4>
+                        <div class="step-detail">
+                            <strong>Final Translation:</strong>
+                            <div class="translation-output">{{.trace.Result.Translation}}</div>
+                            <div class="result-meta">
+                                <span>Engine: {{.trace.Result.EngineUsed}}</span>
+                                {{if gt .trace.RetryCount 0}}
+                                <span>Retries: {{.trace.RetryCount}}</span>
+                                {{end}}
+                                {{if .trace.FallbackUsed}}
+                                <span class="badge badge-warning">Fallback Used</span>
+                                {{end}}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </details>
+    </div>
+</div>
+{{end}}
+
